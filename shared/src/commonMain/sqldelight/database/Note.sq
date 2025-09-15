@@ -1,0 +1,46 @@
+CREATE TABLE noteEntity (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  categoryId INTEGER NOT NULL,
+  title TEXT NOT NULL,
+  content TEXT NOT NULL,
+  colorHex INTEGER NOT NULL,
+  createdAt TEXT NOT NULL, -- 🔥 BURAYI INTEGER'DAN TEXT YAP!
+  updatedAt TEXT,          -- 🔥 BURAYI INTEGER'DAN TEXT YAP!
+  -- YENİ EKLENEN SÜTUNLAR BURADA BAŞLIYOR
+  reminderTime TEXT, -- 🔥 BURAYI DA INTEGER'DAN TEXT YAP!
+  isReminderSet INTEGER DEFAULT 0 NOT NULL,
+  reminderRequestId INTEGER,
+  -- YENİ EKLENEN SÜTUNLAR BURADA BİTİYOR
+  FOREIGN KEY (categoryId) REFERENCES categoryEntity(id) ON DELETE CASCADE
+);
+
+getAllNotes:
+SELECT * FROM noteEntity;
+
+getNoteById:
+SELECT * FROM noteEntity WHERE id = ?;
+
+getNotesByCategoryId:
+SELECT * FROM noteEntity WHERE categoryId = :categoryId;
+
+-- insertNote SORGUSUNU YENİ SÜTUNLARLA GÜNCELLE:
+insertNote:
+INSERT INTO noteEntity (categoryId, title, content, createdAt, colorHex, updatedAt, reminderTime, isReminderSet, reminderRequestId)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+-- updateNoteById SORGUSUNU YENİ SÜTUNLARLA GÜNCELLE:
+updateNoteById:
+UPDATE noteEntity SET title = ?, content = ?, updatedAt = ?, colorHex = ?, reminderTime = ?, isReminderSet = ?, reminderRequestId = ? WHERE id = ?;
+
+deleteNoteById:
+DELETE FROM noteEntity WHERE id = ?;
+
+selectLastInsertedNoteId:
+SELECT last_insert_rowid(); -- 🔥 SQLDelight'ta doğru ID almak için bu daha güvenli
+
+getNotesWithReminders:
+SELECT * FROM noteEntity WHERE isReminderSet = 1 AND reminderTime IS NOT NULL;
+
+-- Notun hatırlatıcı bilgilerini güncellemek için (ileride kullanabiliriz)
+updateReminderForNote:
+UPDATE noteEntity SET reminderTime = ?, isReminderSet = ?, reminderRequestId = ? WHERE id = ?;
