@@ -16,8 +16,8 @@ fun NoteEntity.toNote(): Note {
         createdAt = Json.decodeFromString(createdAt),
         updatedAt = updatedAt?.let { Json.decodeFromString(it) },
         reminderTime = reminderTime?.let { Json.decodeFromString(it) },
-        isReminderSet = isReminderSet == 1L, // Long'dan Boolean'a dönüşüm
-        reminderRequestId = reminderRequestId // 🔥 BURADA DÖNÜŞÜM YOK! DİREKT ATAMA.
+        isReminderSet = isReminderSet == 1L,
+        reminderRequestId = reminderRequestId
     )
 }
 
@@ -31,7 +31,7 @@ fun Note.toNoteEntity(): NoteEntity {
         createdAt = Json.encodeToString(createdAt),
         updatedAt = updatedAt?.let { Json.encodeToString(it) },
         reminderTime = reminderTime?.let { Json.encodeToString(it) },
-        isReminderSet = if (isReminderSet) 1L else 0L, // Boolean'dan Long'a dönüşüm
-        reminderRequestId = reminderRequestId // 🔥 BURADA DÖNÜŞÜM YOK! DİREKT ATAMA.
+        isReminderSet = if (isReminderSet) 1L else 0L,
+        reminderRequestId = reminderRequestId
     )
 }

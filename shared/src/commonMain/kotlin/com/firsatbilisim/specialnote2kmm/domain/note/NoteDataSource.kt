@@ -10,7 +10,7 @@ interface NoteDataSource {
     suspend fun getNotesByCategoryId(categoryId: Long): List<Note>
     suspend fun updateNoteById(note: Note)
     suspend fun deleteNoteById(id: Long)
-    //suspend fun getNotesWithReminders(): List<Note> // Bu da olmalıydı
+    //suspend fun getNotesWithReminders(): List<Note>
 
     suspend fun updateReminderForNote(
         reminderTime: LocalDateTime?,

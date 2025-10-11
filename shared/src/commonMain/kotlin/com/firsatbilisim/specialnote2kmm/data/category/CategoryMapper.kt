@@ -10,16 +10,15 @@ fun CategoryEntity.toCategory(): Category {
         id = id,
         title = title,
         colorHex = colorHex,
-        createdAt = Json.decodeFromString(createdAt) // ✨ JSON String'den LocalDateTime'a çevir
+        createdAt = Json.decodeFromString(createdAt)
     )
 }
 
 fun Category.toCategoryEntity(): CategoryEntity {
     return CategoryEntity(
-        id = id ?: 0, // id null ise varsayılan değer ver (veya id'nin primary key olduğunu varsayarak)
+        id = id ?: 0,
         title = title,
         colorHex = colorHex,
-        // 🔥 BURAYI DİKKATLİ KONTROL ET! ARTIK LONG'A ÇEVİRMİYORUZ, JSON STRING'E ÇEVİRİYORUZ!
-        createdAt = Json.encodeToString(createdAt) // ✨ LocalDateTime'ı JSON String'e çevir
+        createdAt = Json.encodeToString(createdAt)
     )
 }

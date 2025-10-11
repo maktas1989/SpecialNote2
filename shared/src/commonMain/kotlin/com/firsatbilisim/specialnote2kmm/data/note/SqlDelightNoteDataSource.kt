@@ -27,8 +27,6 @@ class SqlDelightNoteDataSource(db: SpecialNoteDatabase): NoteDataSource {
             isReminderSet = noteEntity.isReminderSet,
             reminderRequestId = noteEntity.reminderRequestId
         )
-        // HATA DÜZELTME: queries.selectLastInsertedNoteId() yerine queries.lastInsertRowId() kullanıldı.
-        // Bu, Note.sq dosyasındaki sorgu adıyla uyumlu hale getirildi.
         val insertedId = queries.selectLastInsertedNoteId().executeAsOne()
         println("KMM Debug: insertNote - Veritabanına kaydedilen notun gerçek ID'si: $insertedId") // Debug için
         return insertedId
@@ -48,7 +46,7 @@ class SqlDelightNoteDataSource(db: SpecialNoteDatabase): NoteDataSource {
 
     override suspend fun updateNoteById(note: Note) {
         note.id?.let { id ->
-            val noteEntity = note.toNoteEntity() // Note objesini entity'ye çeviriyoruz
+            val noteEntity = note.toNoteEntity()
 
             queries.updateNoteById(
                 title = noteEntity.title,
@@ -76,9 +74,9 @@ class SqlDelightNoteDataSource(db: SpecialNoteDatabase): NoteDataSource {
         val reminderTimeAsString = reminderTime?.let { Json.encodeToString(it) }
 
         queries.updateReminderForNote(
-            reminderTime = reminderTimeAsString, // String olarak kaydet
-            isReminderSet = if (isReminderSet) 1L else 0L, // Boolean'ı Long'a çevir
-            reminderRequestId = reminderRequestId, // Long? olarak direkt gönder
+            reminderTime = reminderTimeAsString,
+            isReminderSet = if (isReminderSet) 1L else 0L,
+            reminderRequestId = reminderRequestId,
             id = noteId
         )
     }

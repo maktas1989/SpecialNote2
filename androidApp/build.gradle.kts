@@ -14,8 +14,8 @@ android {
         minSdk = 26
         //noinspection EditedTargetSdkVersion,OldTargetApi
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.3"
+        versionCode = 5
+        versionName = "1.5"
     }
     buildFeatures {
         compose = true
