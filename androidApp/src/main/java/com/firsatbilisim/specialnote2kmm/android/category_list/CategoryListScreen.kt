@@ -72,19 +72,16 @@ import kotlinx.coroutines.launch
 fun CategoryListScreen(
     navController: NavController,
     viewModel: CategoryListViewModel = hiltViewModel(),
-    // KRİTİK DÜZELTME: MessageDisplay parametresi kaldırıldı, çünkü ViewModel içinde UiEvent ile yönetiliyor.
-    // messageDisplay: MessageDisplay
 ) {
     val state by viewModel.state.collectAsState()
 
     val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope() // CoroutineScope tanımlandı
+    val scope = rememberCoroutineScope()
 
     var showDeleteDialog by remember { mutableStateOf(false) }
     var categoryIdToDelete by remember { mutableStateOf<Long?>(null) }
     var categoryTitleToDelete by remember { mutableStateOf("") }
 
-    // ViewModel'den gelen tek seferlik olayları dinle (Toast mesajları için)
     LaunchedEffect(key1 = Unit) {
         viewModel.eventFlow.collectLatest { event ->
             when (event) {
@@ -97,23 +94,22 @@ fun CategoryListScreen(
         }
     }
 
-    LaunchedEffect(key1 = true) {
+    LaunchedEffect(Unit) {
         viewModel.loadCategories()
     }
 
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) }, // SnackbarHost eklendi
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButtonPosition = FabPosition.Center,
         floatingActionButton = {
             FloatingActionButton(
                 onClick = {
-                    // Yükleme durumundaysa tıklamayı engelle
                     if (state.isLoading) return@FloatingActionButton
                     navController.navigate(route = "category_insert")
                 },
                 shape = RoundedCornerShape(10.dp),
                 containerColor = FabButtonColor,
-                modifier = Modifier.padding(bottom = 16.dp), // NotListScreen ile tutarlı padding
+                modifier = Modifier.padding(bottom = 16.dp),
                 //enabled = !state.isLoading // Yükleme durumunda butonu devre dışı bırak
             ) {
                 if (state.isLoading) {

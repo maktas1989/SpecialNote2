@@ -25,8 +25,6 @@ class NoteListViewModel @Inject constructor(
     private val categoryDataSource: CategoryDataSource,
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
-
-    // ViewModel'in tüm durumunu tek bir StateFlow'da tutuyoruz
     private val _state = MutableStateFlow(NoteListState())
     val state = _state.asStateFlow()
 
@@ -42,7 +40,7 @@ class NoteListViewModel @Inject constructor(
         loadNotesAndCategories()
     }
 
-    private fun loadNotesAndCategories() {
+    fun loadNotesAndCategories() {
         if (_state.value.isLoading) return
 
         _state.update { it.copy(isLoading = true, errorMessage = null) }
@@ -96,16 +94,21 @@ class NoteListViewModel @Inject constructor(
         }
     }
 
-    // Not silme fonksiyonu
     fun deleteNoteById(noteId: Long) {
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, errorMessage = null) }
             try {
                 noteDataSource.deleteNoteById(noteId)
                 _eventFlow.send(UiEvent.ShowToast("Not başarıyla silindi."))
+                _state.update { it.copy(isLoading = false) }
                 loadNotesAndCategories()
             } catch (e: Exception) {
-                _state.update { it.copy(isLoading = false, errorMessage = "Not silinirken hata oluştu: ${e.localizedMessage}") }
+                _state.update {
+                    it.copy(
+                        isLoading = false,
+                        errorMessage = "Not silinirken hata oluştu: ${e.localizedMessage}"
+                    )
+                }
                 _eventFlow.send(UiEvent.ShowToast("Not silinirken hata oluştu: ${e.localizedMessage}"))
             }
         }

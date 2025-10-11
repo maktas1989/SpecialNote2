@@ -6,7 +6,7 @@ data class CategoryListState(
     val categories: List<Category> = emptyList(),
     val searchText: String = "",
     val isSearchActive: Boolean = false,
-    val isLoading: Boolean = false, // Bu satırı ekle
-    val errorMessage: String? = null, // Bu satırı ekle
+    val isLoading: Boolean = false,
+    val errorMessage: String? = null,
     val refreshing: Boolean = false,
 )

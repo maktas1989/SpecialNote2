@@ -27,10 +27,6 @@ class CategoryListViewModel @Inject constructor(
     private val _eventFlow = Channel<UiEvent>()
     val eventFlow = _eventFlow.receiveAsFlow()
 
-    init {
-        loadCategories()
-    }
-
     fun loadCategories() {
         if (_state.value.isLoading) return
 
@@ -78,7 +74,6 @@ class CategoryListViewModel @Inject constructor(
                 it.copy(isSearchActive = newSearchActiveState)
             }
         }
-        // Arama kapatıldığında listeyi yeniden yükle
         if (!_state.value.isSearchActive) {
             loadCategories()
         }
@@ -90,6 +85,7 @@ class CategoryListViewModel @Inject constructor(
             try {
                 categoryDataSource.deleteCategoryById(id)
                 _eventFlow.send(UiEvent.ShowToast("Kategori başarıyla silindi."))
+                _state.update { it.copy(isLoading = false) }
                 loadCategories()
             } catch (e: Exception) {
                 _state.update {

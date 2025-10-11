@@ -29,6 +29,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DateRange
@@ -86,7 +87,6 @@ fun NoteListScreen(
     categoryId: Long,
     viewModel: NoteListViewModel = hiltViewModel(),
 ) {
-    // Tüm durumlar tek bir 'state' değişkeninden okunuyor
     val state by viewModel.state.collectAsState()
 
     val context = LocalContext.current
@@ -108,8 +108,8 @@ fun NoteListScreen(
         }
     }
 
-    LaunchedEffect(categoryId) {
-        viewModel.onCategorySelected(if (categoryId == -1L) null else categoryId)
+    LaunchedEffect(Unit) {
+        viewModel.loadNotesAndCategories()
     }
 
     Scaffold(
@@ -141,14 +141,13 @@ fun NoteListScreen(
                     )
                 }
             }
-        }
+        },
     ) { paddingValues ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            // Başlık ve Arama Çubuğu Bölümü
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -156,7 +155,6 @@ fun NoteListScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Arama çubuğu veya başlık metni
                 AnimatedVisibility(
                     visible = state.isSearchActive,
                     enter = fadeIn(animationSpec = tween(800)),
@@ -191,7 +189,18 @@ fun NoteListScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
-
+                IconButton(
+                    onClick = { navController.popBackStack() },
+                    modifier = Modifier
+                        .align(Alignment.CenterVertically)
+                        .offset(x = (-15).dp) // sola 8dp kaydır
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Geri",
+                        tint = MaterialTheme.colorScheme.onSurface
+                    )
+                }
                 AnimatedVisibility(
                     visible = !state.isSearchActive,
                     enter = fadeIn(animationSpec = tween(800)),
@@ -208,11 +217,11 @@ fun NoteListScreen(
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp,
                         color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .offset(x = (-15).dp) // biraz sağa kaydır
                     )
                 }
-
-                // Arama/Kapatma Butonu
                 IconButton(
                     onClick = { viewModel.onSearchActiveChange(!state.isSearchActive) },
                     colors = IconButtonDefaults.iconButtonColors(
@@ -232,8 +241,6 @@ fun NoteListScreen(
                     }
                 }
             }
-
-            // AdMobBanner
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -246,8 +253,6 @@ fun NoteListScreen(
                         .wrapContentHeight()
                 )
             }
-
-            // Not Listesi veya Durum Mesajları
             if (state.isLoading) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(modifier = Modifier.size(50.dp))

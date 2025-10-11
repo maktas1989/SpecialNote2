@@ -11,12 +11,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
@@ -29,6 +31,7 @@ import androidx.compose.material3.FabPosition
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -73,7 +76,6 @@ fun CategoryUpdateScreen(
 
     var showDeleteConfirmationDialog by remember { mutableStateOf(false) }
 
-    // ViewModel'den gelen tek seferlik olayları dinle
     LaunchedEffect(key1 = Unit) {
         viewModel.eventFlow.collectLatest { event ->
             when (event) {
@@ -89,20 +91,17 @@ fun CategoryUpdateScreen(
             }
         }
     }
-
     val scrollState = rememberScrollState()
-
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButtonPosition = FabPosition.Center,
         floatingActionButton = {
-            // Kategori Silme Butonu
             FloatingActionButton(
                 onClick = {
                     showDeleteConfirmationDialog = true
                 },
                 shape = RoundedCornerShape(10.dp),
-                containerColor = MaterialTheme.colorScheme.error, // Kırmızı renk
+                containerColor = MaterialTheme.colorScheme.error,
                 modifier = Modifier
                     .padding(bottom = 16.dp)
                     .imePadding(),
@@ -114,13 +113,9 @@ fun CategoryUpdateScreen(
                     tint = MaterialTheme.colorScheme.onError
                 )
             }
-
-            Spacer(modifier = Modifier.width(16.dp)) // Butonlar arası boşluk
-
-            // Kategori Güncelleme Butonu
+            Spacer(modifier = Modifier.width(16.dp))
             FloatingActionButton(
                 onClick = {
-                    // Yükleme durumundaysa tıklamayı engelle
                     if (state.isLoading) return@FloatingActionButton
                     viewModel.updateCategory()
                 },
@@ -157,6 +152,18 @@ fun CategoryUpdateScreen(
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                IconButton(
+                    onClick = { navController.popBackStack() },
+                    modifier = Modifier
+                        .align(Alignment.CenterVertically)
+                        .offset(x = (-15).dp) // sola 8dp kaydır
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Geri",
+                        tint = MaterialTheme.colorScheme.onSurface
+                    )
+                }
                 Text(
                     text = "Kategori Güncelle",
                     fontWeight = FontWeight.Bold,
@@ -164,6 +171,7 @@ fun CategoryUpdateScreen(
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier
                         .weight(1f)
+                        .offset(x = (-10).dp)
                 )
             }
             Card(
