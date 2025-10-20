@@ -1,10 +1,9 @@
 package com.firsatbilisim.specialnote2kmm.android.category_insert
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.firsatbilisim.specialnote2kmm.domain.category.Category
-import com.firsatbilisim.specialnote2kmm.domain.category.CategoryDataSource
+import com.firsatbilisim.specialnote2kmm.domain.model.CategoryModel
+import com.firsatbilisim.specialnote2kmm.domain.usecase.categories.SaveCategoryUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,13 +23,12 @@ sealed class UiEvent {
 
 @HiltViewModel
 class CategoryInsertViewModel @Inject constructor(
-    private val categoryDataSource: CategoryDataSource,
-    private val savedStateHandle: SavedStateHandle
+    private val saveCategory: SaveCategoryUseCase,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(CategoryInsertState(
         title = "",
-        categoryColor = Category.generateRandomColor(),
+        categoryColor = CategoryModel.generateRandomColor(),
         isLoading = false,
         errorMessage = null
     ))
@@ -46,7 +44,7 @@ class CategoryInsertViewModel @Inject constructor(
     }
 
     fun assignRandomCategoryColor() {
-        _state.value = _state.value.copy(categoryColor = Category.generateRandomColor())
+        _state.value = _state.value.copy(categoryColor = CategoryModel.generateRandomColor())
     }
 
     fun saveCategory() {
@@ -55,6 +53,7 @@ class CategoryInsertViewModel @Inject constructor(
 
             val title = _state.value.title.trim()
             val colorHex = _state.value.categoryColor
+            val categoryId = _state.value.categoryId
 
             if (title.isBlank()) {
                 _state.value = _state.value.copy(isLoading = false, errorMessage = "Kategori başlığı boş olamaz!")
@@ -62,30 +61,31 @@ class CategoryInsertViewModel @Inject constructor(
                 return@launch
             }
 
-            val newCategory = Category(
-                id = null,
+            val categoryToSave = CategoryModel(
+                id = categoryId,
                 title = title,
                 colorHex = colorHex,
-                createdAt = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
+                createdAt = _state.value.createdAt ?: Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
             )
 
             try {
-                categoryDataSource.insertCategory(newCategory)
+                saveCategory.invoke(categoryToSave)
+
                 _eventFlow.send(UiEvent.ShowToast("Kategori başarıyla kaydedildi!"))
                 _eventFlow.send(UiEvent.CategorySaved)
 
-                // Formu temizle
-                _state.value = _state.value.copy(
-                    title = "",
-                    categoryColor = Category.generateRandomColor()
-                )
+                if (categoryId == null) {
+                    _state.value = _state.value.copy(title = "", categoryColor = CategoryModel.generateRandomColor())
+                }
             } catch (e: Exception) {
                 _state.value = _state.value.copy(isLoading = false, errorMessage = "Kategori kaydedilirken bir hata oluştu: ${e.localizedMessage}")
                 _eventFlow.send(UiEvent.ShowToast("Kategori kaydedilirken bir hata oluştu: ${e.localizedMessage}"))
-                println("KMM Debug: Kategori kaydedilirken hata: ${e.localizedMessage}")
             } finally {
                 _state.value = _state.value.copy(isLoading = false)
             }
         }
     }
+
+
+
 }

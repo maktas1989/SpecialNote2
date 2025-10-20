@@ -1,13 +1,13 @@
 // shared/src/commonMain/kotlin/com/firsatbilisim.specialnote2kmm.data.note.NoteMappers.kt
-package com.firsatbilisim.specialnote2kmm.data.note
+package com.firsatbilisim.specialnote2kmm.data.mapper
 
-import com.firsatbilisim.specialnote2kmm.domain.note.Note
+import com.firsatbilisim.specialnote2kmm.domain.model.NoteModel
 import database.NoteEntity
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
-fun NoteEntity.toNote(): Note {
-    return Note(
+fun NoteEntity.toNote(): NoteModel {
+    return NoteModel(
         id = id,
         categoryId = categoryId,
         title = title,
@@ -21,7 +21,7 @@ fun NoteEntity.toNote(): Note {
     )
 }
 
-fun Note.toNoteEntity(): NoteEntity {
+fun NoteModel.toNoteEntity(): NoteEntity {
     return NoteEntity(
         id = id ?: 0,
         categoryId = categoryId,

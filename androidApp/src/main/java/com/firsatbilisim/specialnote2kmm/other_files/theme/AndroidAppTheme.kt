@@ -11,8 +11,8 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
-import com.firsatbilisim.specialnote2kmm.design.DarkColorScheme
-import com.firsatbilisim.specialnote2kmm.design.LightColorScheme
+import com.firsatbilisim.specialnote2kmm.utils.DarkColorScheme
+import com.firsatbilisim.specialnote2kmm.utils.LightColorScheme
 import com.firsatbilisim.specialnote2kmm.other_files.MyApplicationTheme
 
 @Suppress("DEPRECATION")

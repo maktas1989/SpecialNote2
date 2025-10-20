@@ -1,8 +1,16 @@
-package com.firsatbilisim.specialnote2kmm.data.note
+package com.firsatbilisim.specialnote2kmm.data.repository
 
+import app.cash.sqldelight.coroutines.asFlow
+import app.cash.sqldelight.coroutines.mapToList
+import com.firsatbilisim.specialnote2kmm.data.mapper.toNote
+import com.firsatbilisim.specialnote2kmm.data.mapper.toNoteEntity
 import com.firsatbilisim.specialnote2kmm.database.SpecialNoteDatabase
-import com.firsatbilisim.specialnote2kmm.domain.note.Note
-import com.firsatbilisim.specialnote2kmm.domain.note.NoteDataSource
+import com.firsatbilisim.specialnote2kmm.domain.model.NoteModel
+import com.firsatbilisim.specialnote2kmm.domain.repository.NoteDataSource
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.datetime.Clock
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -13,8 +21,8 @@ import kotlinx.serialization.json.Json
 class SqlDelightNoteDataSource(db: SpecialNoteDatabase): NoteDataSource {
     private val queries = db.noteQueries
 
-    override suspend fun insertNote(note: Note): Long {
-        val noteEntity = note.toNoteEntity()
+    override suspend fun insertNote(noteModel: NoteModel): Long {
+        val noteEntity = noteModel.toNoteEntity()
 
         queries.insertNote(
             categoryId = noteEntity.categoryId,
@@ -32,27 +40,29 @@ class SqlDelightNoteDataSource(db: SpecialNoteDatabase): NoteDataSource {
         return insertedId
     }
 
-    override suspend fun getAllNotes(): List<Note> {
-        return queries.getAllNotes().executeAsList().map { it.toNote() }
+    override fun getAllNotes(): Flow<List<NoteModel>> {
+        return queries.getAllNotes().asFlow().mapToList(Dispatchers.IO).map { noteEntities ->
+            noteEntities.map { it.toNote() }
+        }
     }
 
-    override suspend fun getNotesById(id: Long): Note? {
+    override suspend fun getNotesById(id: Long): NoteModel? {
         return queries.getNoteById(id = id).executeAsOneOrNull()?.toNote()
     }
 
-    override suspend fun getNotesByCategoryId(categoryId: Long): List<Note> {
+    override suspend fun getNotesByCategoryId(categoryId: Long): List<NoteModel> {
         return queries.getNotesByCategoryId(categoryId).executeAsList().map { it.toNote() }
     }
 
-    override suspend fun updateNoteById(note: Note) {
-        note.id?.let { id ->
-            val noteEntity = note.toNoteEntity()
+    override suspend fun updateNoteById(noteModel: NoteModel) {
+        noteModel.id?.let { id ->
+            val noteEntity = noteModel.toNoteEntity()
 
             queries.updateNoteById(
                 title = noteEntity.title,
                 content = noteEntity.content,
                 colorHex = noteEntity.colorHex,
-                updatedAt = Json.encodeToString(Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())), // Güncelleme zamanını String olarak kaydet
+                updatedAt = Json.Default.encodeToString(Clock.System.now().toLocalDateTime(TimeZone.Companion.currentSystemDefault())), // Güncelleme zamanını String olarak kaydet
                 reminderTime = noteEntity.reminderTime,
                 isReminderSet = noteEntity.isReminderSet,
                 reminderRequestId = noteEntity.reminderRequestId,
@@ -71,7 +81,7 @@ class SqlDelightNoteDataSource(db: SpecialNoteDatabase): NoteDataSource {
         reminderRequestId: Long?,
         noteId: Long
     ) {
-        val reminderTimeAsString = reminderTime?.let { Json.encodeToString(it) }
+        val reminderTimeAsString = reminderTime?.let { Json.Default.encodeToString(it) }
 
         queries.updateReminderForNote(
             reminderTime = reminderTimeAsString,

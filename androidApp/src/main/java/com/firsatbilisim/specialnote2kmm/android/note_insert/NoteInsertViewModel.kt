@@ -3,10 +3,10 @@ package com.firsatbilisim.specialnote2kmm.android.note_insert
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.firsatbilisim.specialnote2kmm.domain.note.Note
-import com.firsatbilisim.specialnote2kmm.domain.note.NoteDataSource
+import com.firsatbilisim.specialnote2kmm.domain.model.NoteModel
 import com.firsatbilisim.specialnote2kmm.domain.notification.AlarmScheduler
-import com.firsatbilisim.specialnote2kmm.domain.time.DateTimeUtil
+import com.firsatbilisim.specialnote2kmm.domain.usecase.notes.SaveNoteUseCase
+import com.firsatbilisim.specialnote2kmm.utils.DateTimeUtil
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,7 +21,6 @@ import kotlinx.datetime.toLocalDateTime
 import javax.inject.Inject
 import kotlin.random.Random
 
-// UI'a gönderilecek tek seferlik olaylar için Sealed Class
 sealed class UiEvent {
     data class ShowToast(val message: String) : UiEvent()
     object NoteSaved : UiEvent()
@@ -29,40 +28,34 @@ sealed class UiEvent {
 
 @HiltViewModel
 class NoteInsertViewModel @Inject constructor(
-    private val noteDataSource: NoteDataSource,
+    private val saveNoteUseCase: SaveNoteUseCase,
     private val savedStateHandle: SavedStateHandle,
     private val alarmScheduler: AlarmScheduler
 ) : ViewModel() {
 
-    // Tüm UI durumunu tek bir StateFlow içinde yönetiyoruz
     private val _state = MutableStateFlow(NoteInsertState(
         categoryId = savedStateHandle.get<Long>("categoryId") ?: -1L,
-        noteColor = Note.generateRandomColor(), // Başlangıçta rastgele renk ata
-        isLoading = false, // Yeni eklendi
-        errorMessage = null // Yeni eklendi
+        noteColor = NoteModel.generateRandomColor(),
+        isLoading = false,
+        errorMessage = null
     ))
     val state: StateFlow<NoteInsertState> = _state.asStateFlow()
 
-    // Tek seferlik UI olayları için SharedFlow (Toast mesajları, navigasyon vb.)
     private val _eventFlow = Channel<UiEvent>()
     val eventFlow = _eventFlow.receiveAsFlow()
 
-    // Başlık değiştiğinde
     fun onTitleChanged(text: String) {
         _state.value = _state.value.copy(title = text)
     }
 
-    // İçerik değiştiğinde
     fun onContentChanged(text: String) {
         _state.value = _state.value.copy(content = text)
     }
 
-    // Rastgele renk atama fonksiyonu
     fun assignRandomNoteColor() {
-        _state.value = _state.value.copy(noteColor = Note.generateRandomColor())
+        _state.value = _state.value.copy(noteColor = NoteModel.generateRandomColor())
     }
 
-    // Hatırlatıcı aktif/pasif durumu değiştiğinde
     fun onReminderActiveChange(isSet: Boolean) {
         _state.value = _state.value.copy(isReminderActive = isSet)
         if (!isSet) {
@@ -72,24 +65,20 @@ class NoteInsertViewModel @Inject constructor(
                 showTimePicker = false
             )
         } else {
-            // Hatırlatıcı aktif edildiğinde, tarih/saat seçilmediyse şimdiki zamanı varsay
             if (_state.value.selectedReminderDateMillis == null) {
                 _state.value = _state.value.copy(selectedReminderDateMillis = DateTimeUtil.nowEpochMillis())
             }
         }
     }
 
-    // Tarih seçici görünürlüğü değiştiğinde
     fun onDatePickerVisibilityChange(isVisible: Boolean) {
         _state.value = _state.value.copy(showDatePicker = isVisible)
     }
 
-    // Saat seçici görünürlüğü değiştiğinde
     fun onTimePickerVisibilityChange(isVisible: Boolean) {
         _state.value = _state.value.copy(showTimePicker = isVisible)
     }
 
-    // Seçilen hatırlatıcı tarihi güncellendiğinde
     fun onSelectedReminderDate(dateMillis: Long?) {
         if (dateMillis == null) {
             _state.value = _state.value.copy(
@@ -123,7 +112,6 @@ class NoteInsertViewModel @Inject constructor(
         )
     }
 
-    // Seçilen hatırlatıcı saati güncellendiğinde
     fun onSelectedReminderTime(hour: Int, minute: Int) {
         val currentCombinedDateTimeMillis = _state.value.selectedReminderDateMillis
         val selectedDate = if (currentCombinedDateTimeMillis != null) {
@@ -179,7 +167,6 @@ class NoteInsertViewModel @Inject constructor(
                     _eventFlow.send(UiEvent.ShowToast("Hatırlatıcı aktifse tarih ve saat seçimi zorunludur!"))
                     return@launch
                 }
-
                 finalReminderLocalDateTime = DateTimeUtil.toLocalDateTime(finalReminderTimeMillis, DateTimeUtil.currentSystemTimeZone())
 
                 val now = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
@@ -192,13 +179,11 @@ class NoteInsertViewModel @Inject constructor(
                             "\n Şu anki zaman: ${DateTimeUtil.formatNoteDateTimeTurkish(now)}"))
                     return@launch
                 }
-
-                // Reminder Request ID'yi oluştur
                 reminderRequestId = Random.nextInt(1, Int.MAX_VALUE).toLong()
             }
 
-            val noteToSave = Note(
-                id = null, // Yeni not olduğu için ID null
+            val noteModelToSave = NoteModel(
+                id = null,
                 categoryId = categoryId,
                 title = title,
                 content = content,
@@ -206,12 +191,13 @@ class NoteInsertViewModel @Inject constructor(
                 createdAt = DateTimeUtil.now(),
                 updatedAt = null,
                 reminderTime = finalReminderLocalDateTime,
-                isReminderSet = isReminderActive, // State'ten gelen değeri kullan
-                reminderRequestId = reminderRequestId // Oluşturulan ID'yi ata
+                isReminderSet = isReminderActive,
+                reminderRequestId = reminderRequestId
             )
 
             try {
-                val newNoteId = noteDataSource.insertNote(noteToSave)
+                val newNoteId = saveNoteUseCase.invoke(noteModelToSave)
+
                 println("KMM Debug: insertNote - Veritabanına kaydedilen notun gerçek ID'si: $newNoteId")
 
                 if (isReminderActive && finalReminderTimeMillis != null && reminderRequestId != null) {
@@ -219,27 +205,25 @@ class NoteInsertViewModel @Inject constructor(
                         timeInMillis = finalReminderTimeMillis,
                         title = title,
                         content = content,
-                        id = reminderRequestId.toInt(), // Long'u Int'e çevir
-                        noteId = newNoteId, // Yeni notun gerçek ID'si
+                        id = reminderRequestId.toInt(),
+                        noteId = newNoteId,
                         categoryId = categoryId
                     )
                     _eventFlow.send(UiEvent.ShowToast("Not ve hatırlatıcı başarıyla kaydedildi!"))
                 } else {
                     _eventFlow.send(UiEvent.ShowToast("Not başarıyla kaydedildi!"))
                 }
-                _eventFlow.send(UiEvent.NoteSaved) // Not kaydedildi olayını fırlat
+                _eventFlow.send(UiEvent.NoteSaved)
 
-                // Formu temizle
                 _state.value = _state.value.copy(
                     title = "",
                     content = "",
-                    noteColor = Note.generateRandomColor(),
+                    noteColor = NoteModel.generateRandomColor(),
                     isReminderActive = false,
                     selectedReminderDateMillis = null,
                     showDatePicker = false,
                     showTimePicker = false
                 )
-
             } catch (e: Exception) {
                 _state.value = _state.value.copy(errorMessage = "Not eklenirken bir hata oluştu: ${e.localizedMessage}")
                 _eventFlow.send(UiEvent.ShowToast("Not eklenirken bir hata oluştu: ${e.localizedMessage}"))

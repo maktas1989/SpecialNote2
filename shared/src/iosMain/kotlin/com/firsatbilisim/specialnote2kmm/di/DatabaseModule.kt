@@ -1,11 +1,11 @@
 package com.firsatbilisim.specialnote2kmm.di
 
-import com.firsatbilisim.specialnote2kmm.data.category.SqlDelightCategoryDataSource
+import com.firsatbilisim.specialnote2kmm.data.repository.SqlDelightCategoryDataSource
 import com.firsatbilisim.specialnote2kmm.data.local.DatabaseDriverFactory // Bu importun olduğundan emin ol
-import com.firsatbilisim.specialnote2kmm.data.note.SqlDelightNoteDataSource // <<< YENİ IMPORT
+import com.firsatbilisim.specialnote2kmm.data.repository.SqlDelightNoteDataSource // <<< YENİ IMPORT
 import com.firsatbilisim.specialnote2kmm.database.SpecialNoteDatabase
-import com.firsatbilisim.specialnote2kmm.domain.category.CategoryDataSource
-import com.firsatbilisim.specialnote2kmm.domain.note.NoteDataSource // <<< YENİ IMPORT
+import com.firsatbilisim.specialnote2kmm.domain.repository.CategoryDataSource
+import com.firsatbilisim.specialnote2kmm.domain.repository.NoteDataSource // <<< YENİ IMPORT
 
 object DatabaseModule {
     private val factory by lazy { DatabaseDriverFactory() }

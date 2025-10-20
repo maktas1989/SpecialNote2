@@ -1,4 +1,4 @@
-package com.firsatbilisim.specialnote2kmm.desing
+package com.firsatbilisim.specialnote2kmm.utils
 
 import platform.UIKit.UIColor
 

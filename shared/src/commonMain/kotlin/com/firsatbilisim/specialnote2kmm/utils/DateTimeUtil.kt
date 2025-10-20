@@ -1,4 +1,4 @@
-package com.firsatbilisim.specialnote2kmm.domain.time
+package com.firsatbilisim.specialnote2kmm.utils
 
 import kotlinx.datetime.Clock
 import kotlinx.datetime.Instant
@@ -12,7 +12,7 @@ import kotlinx.datetime.toLocalDateTime
 object DateTimeUtil {
 
     fun currentSystemTimeZone(): TimeZone {
-        return TimeZone.currentSystemDefault()
+        return TimeZone.Companion.currentSystemDefault()
     }
 
     fun createLocalDateTime(
@@ -39,11 +39,11 @@ object DateTimeUtil {
 
     // YENİ EKLEYECEĞİN FONKSİYON: Swift'in kullanacağı helper
     fun getCurrentSystemTimeZone(): TimeZone {
-        return TimeZone.currentSystemDefault()
+        return TimeZone.Companion.currentSystemDefault()
     }
 
     fun toLocalDateTime(epochMillis: Long?, timeZone: TimeZone = currentSystemTimeZone()): LocalDateTime {
-        return Instant.fromEpochMilliseconds(epochMillis!!).toLocalDateTime(timeZone)
+        return Instant.Companion.fromEpochMilliseconds(epochMillis!!).toLocalDateTime(timeZone)
     }
 
     fun formatNoteDate(dateTime: LocalDateTime): String {

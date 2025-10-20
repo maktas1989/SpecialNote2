@@ -4,7 +4,7 @@ import android.app.DatePickerDialog
 import android.widget.DatePicker
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
-import com.firsatbilisim.specialnote2kmm.domain.time.DateTimeUtil
+import com.firsatbilisim.specialnote2kmm.utils.DateTimeUtil
 import kotlinx.datetime.Instant
 import kotlinx.datetime.toLocalDateTime
 

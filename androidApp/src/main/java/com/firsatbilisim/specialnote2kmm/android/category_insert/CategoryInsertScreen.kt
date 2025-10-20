@@ -42,7 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
-import com.firsatbilisim.specialnote2kmm.design.FabButtonColor
+import com.firsatbilisim.specialnote2kmm.utils.FabButtonColor
 import kotlinx.coroutines.flow.collectLatest
 
 @Composable

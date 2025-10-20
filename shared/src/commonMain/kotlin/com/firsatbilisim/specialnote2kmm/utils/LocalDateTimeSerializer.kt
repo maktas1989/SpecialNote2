@@ -1,4 +1,4 @@
-package com.firsatbilisim.specialnote2kmm.domain.time // ✨ PROJENİN PAKET YOLUNA GÖRE AYARLA!
+package com.firsatbilisim.specialnote2kmm.utils
 
 import kotlinx.datetime.LocalDateTime
 import kotlinx.serialization.KSerializer
@@ -13,7 +13,7 @@ object LocalDateTimeSerializer : KSerializer<LocalDateTime> {
         PrimitiveSerialDescriptor("LocalDateTime", PrimitiveKind.STRING)
 
     override fun deserialize(decoder: Decoder): LocalDateTime {
-        return LocalDateTime.parse(decoder.decodeString())
+        return LocalDateTime.Companion.parse(decoder.decodeString())
     }
 
     override fun serialize(encoder: Encoder, value: LocalDateTime) {

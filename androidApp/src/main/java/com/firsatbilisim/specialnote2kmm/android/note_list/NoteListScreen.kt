@@ -74,8 +74,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.firsatbilisim.specialnote2kmm.android.admob.AdMobBanner
 import com.firsatbilisim.specialnote2kmm.android.admob.InterstitialAdManager
-import com.firsatbilisim.specialnote2kmm.design.FabButtonColor
-import com.firsatbilisim.specialnote2kmm.domain.time.DateTimeUtil
+import com.firsatbilisim.specialnote2kmm.utils.DateTimeUtil
+import com.firsatbilisim.specialnote2kmm.utils.FabButtonColor
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
@@ -106,10 +106,6 @@ fun NoteListScreen(
                 }
             }
         }
-    }
-
-    LaunchedEffect(Unit) {
-        viewModel.loadNotesAndCategories()
     }
 
     Scaffold(

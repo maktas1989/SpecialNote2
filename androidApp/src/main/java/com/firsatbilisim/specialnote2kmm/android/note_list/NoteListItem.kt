@@ -26,21 +26,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.firsatbilisim.specialnote2kmm.domain.note.Note
-import com.firsatbilisim.specialnote2kmm.domain.time.DateTimeUtil
+import com.firsatbilisim.specialnote2kmm.domain.model.NoteModel
+import com.firsatbilisim.specialnote2kmm.utils.DateTimeUtil
 
 @Composable
 fun NoteListItem(
-    note: Note,
+    noteModel: NoteModel,
     onNoteClick: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(10.dp))
-            .background(Color(note.colorHex))
+            .background(Color(noteModel.colorHex))
             .clickable {
-                note.id?.let { nonNullableId ->
+                noteModel.id?.let { nonNullableId ->
                     onNoteClick(nonNullableId)
                 }
             }
@@ -50,7 +50,7 @@ fun NoteListItem(
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(
-                text = note.title,
+                text = noteModel.title,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 20.sp,
                 color = Color.Black,
@@ -59,7 +59,7 @@ fun NoteListItem(
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                text = note.content,
+                text = noteModel.content,
                 fontWeight = FontWeight.Light,
                 fontSize = 18.sp,
                 color = Color.DarkGray,
@@ -69,14 +69,14 @@ fun NoteListItem(
             Spacer(Modifier.height(8.dp))
 
             Text(
-                text = DateTimeUtil.formatNoteDate(note.createdAt),
+                text = DateTimeUtil.formatNoteDate(noteModel.createdAt),
                 color = Color.Black,
                 fontSize = 14.sp,
                 modifier = Modifier.align(Alignment.End)
             )
 
             // Hatırlatıcı ikonu ve bilgisi
-            if (note.reminderTime != null) {
+            if (noteModel.reminderTime != null) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -91,7 +91,7 @@ fun NoteListItem(
                     )
                     Spacer(Modifier.width(4.dp))
                     Text(
-                        text = note.reminderTime?.let { DateTimeUtil.formatNoteTime(it) } ?: "",
+                        text = noteModel.reminderTime?.let { DateTimeUtil.formatNoteTime(it) } ?: "",
                         color = Color.Black,
                         fontSize = 16.sp
                     )

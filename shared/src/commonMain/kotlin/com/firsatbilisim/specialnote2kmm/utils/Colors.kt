@@ -1,4 +1,4 @@
-package com.firsatbilisim.specialnote2kmm.design
+package com.firsatbilisim.specialnote2kmm.utils
 
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme

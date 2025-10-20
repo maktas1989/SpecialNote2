@@ -61,8 +61,8 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.firsatbilisim.specialnote2kmm.android.admob.AdMobBanner
-import com.firsatbilisim.specialnote2kmm.design.FabButtonColor
-import com.firsatbilisim.specialnote2kmm.domain.time.DateTimeUtil
+import com.firsatbilisim.specialnote2kmm.utils.DateTimeUtil
+import com.firsatbilisim.specialnote2kmm.utils.FabButtonColor
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
@@ -94,10 +94,6 @@ fun CategoryListScreen(
         }
     }
 
-    LaunchedEffect(Unit) {
-        viewModel.loadCategories()
-    }
-
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButtonPosition = FabPosition.Center,
@@ -110,7 +106,6 @@ fun CategoryListScreen(
                 shape = RoundedCornerShape(10.dp),
                 containerColor = FabButtonColor,
                 modifier = Modifier.padding(bottom = 16.dp),
-                //enabled = !state.isLoading // Yükleme durumunda butonu devre dışı bırak
             ) {
                 if (state.isLoading) {
                     CircularProgressIndicator(color = MaterialTheme.colorScheme.onPrimary)
@@ -129,20 +124,18 @@ fun CategoryListScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            // Başlık ve Arama Çubuğu Bölümü
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 15.dp, vertical = 10.dp), // NotListScreen ile tutarlı padding
-                horizontalArrangement = Arrangement.SpaceBetween, // Elemanları iki yana yasla
+                    .padding(horizontal = 15.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Arama çubuğu veya başlık metni
                 AnimatedVisibility(
                     visible = state.isSearchActive,
-                    enter = fadeIn(animationSpec = tween(800)), // Animasyon süresi eklendi
-                    exit = fadeOut(animationSpec = tween(800)),  // Animasyon süresi eklendi
-                    modifier = Modifier.weight(1f) // Arama çubuğunun genişlemesini sağlar
+                    enter = fadeIn(animationSpec = tween(800)),
+                    exit = fadeOut(animationSpec = tween(800)),
+                    modifier = Modifier.weight(1f)
                 ) {
                     TextField(
                         value = state.searchText,
@@ -152,10 +145,10 @@ fun CategoryListScreen(
                         placeholder = {
                             Text(
                                 text = "Kategori Ara...",
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), // Opaklık ayarı
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 20.sp,
-                                modifier = Modifier.offset(x = (-13).dp) // Negatif offset ile sola kaydırma
+                                modifier = Modifier.offset(x = (-13).dp)
                             )
                         },
                         singleLine = true,
@@ -169,18 +162,18 @@ fun CategoryListScreen(
                             focusedTextColor = MaterialTheme.colorScheme.onSurface,
                             unfocusedTextColor = MaterialTheme.colorScheme.onSurface
                         ),
-                        modifier = Modifier.fillMaxWidth() // TextField'ın tüm genişliği kaplamasını sağla
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
 
                 AnimatedVisibility(
                     visible = !state.isSearchActive,
-                    enter = fadeIn(animationSpec = tween(800)), // Animasyon süresi eklendi
-                    exit = fadeOut(animationSpec = tween(800)),  // Animasyon süresi eklendi
-                    modifier = Modifier.weight(1f) // Başlığın genişlemesini sağlar
+                    enter = fadeIn(animationSpec = tween(800)),
+                    exit = fadeOut(animationSpec = tween(800)),
+                    modifier = Modifier.weight(1f)
                 ) {
                     Text(
-                        text = "Tüm Kategoriler", // Kategori başlığı
+                        text = "Tüm Kategoriler",
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -188,9 +181,8 @@ fun CategoryListScreen(
                     )
                 }
 
-                // Arama/Kapatma Butonu
                 IconButton(
-                    onClick = { viewModel.onToggleSearch() }, // onToggleSearch kullanılıyor
+                    onClick = { viewModel.onToggleSearch() },
                     colors = IconButtonDefaults.iconButtonColors(
                         contentColor = MaterialTheme.colorScheme.onSurface
                     )
@@ -208,8 +200,6 @@ fun CategoryListScreen(
                     }
                 }
             }
-
-            // AdMobBanner
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -222,31 +212,29 @@ fun CategoryListScreen(
                         .wrapContentHeight()
                 )
             }
-
-            // Kategori Listesi veya Durum Mesajları
-            if (state.isLoading) { // isLoading StateFlow'dan gözlemleniyor
+            if (state.isLoading) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(modifier = Modifier.size(50.dp))
                 }
-            } else if (state.errorMessage != null) { // errorMessage StateFlow'dan gözlemleniyor
+            } else if (state.errorMessage != null) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(text = state.errorMessage!!, color = MaterialTheme.colorScheme.error)
                 }
-            } else if (state.categories.isEmpty()) { // Kategori listesi boşsa
+            } else if (state.categories.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(text = "Henüz kategori yok!", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
                 }
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = 5.dp, vertical = 0.dp), // Yatay padding eklendi
-                    verticalArrangement = Arrangement.spacedBy(8.dp) // NotListScreen ile tutarlı aralık
+                    contentPadding = PaddingValues(horizontal = 5.dp, vertical = 0.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items(state.categories, key = { it.id!! }) { category -> // Key eklendi
+                    items(state.categories, key = { it.id!! }) { category ->
                         Card(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 0.dp), // Card'ın kendi padding'i kaldırıldı
+                                .padding(horizontal = 0.dp),
                             onClick = {
                                 navController.navigate("category_update/${category.id}")
                             },
@@ -298,7 +286,7 @@ fun CategoryListScreen(
                             }
                         }
                     }
-                } // LazyColumn the end
+                }
             }
         }
 
@@ -308,7 +296,7 @@ fun CategoryListScreen(
                     showDeleteDialog = false
                     categoryIdToDelete = null
                     categoryTitleToDelete = ""
-                    scope.launch { snackbarHostState.showSnackbar("İşlem iptal edildi.") } // Snackbar kullanıldı
+                    scope.launch { snackbarHostState.showSnackbar("İşlem iptal edildi.") }
                 },
                 title = { Text("Kategoriyi Sil") },
                 text = { Text("`${categoryTitleToDelete}` kategorisini silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.") },
@@ -332,7 +320,7 @@ fun CategoryListScreen(
                             showDeleteDialog = false
                             categoryIdToDelete = null
                             categoryTitleToDelete = ""
-                            scope.launch { snackbarHostState.showSnackbar("İşlem iptal edildi.") } // Snackbar kullanıldı
+                            scope.launch { snackbarHostState.showSnackbar("İşlem iptal edildi.") }
                         }
                     ) {
                         Text("Hayır")

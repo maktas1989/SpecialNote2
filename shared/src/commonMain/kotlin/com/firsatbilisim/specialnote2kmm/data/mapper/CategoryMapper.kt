@@ -1,12 +1,12 @@
-package com.firsatbilisim.specialnote2kmm.data.category
+package com.firsatbilisim.specialnote2kmm.data.mapper
 
-import com.firsatbilisim.specialnote2kmm.domain.category.Category
+import com.firsatbilisim.specialnote2kmm.domain.model.CategoryModel
 import database.CategoryEntity
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
-fun CategoryEntity.toCategory(): Category {
-    return Category(
+fun CategoryEntity.toCategory(): CategoryModel {
+    return CategoryModel(
         id = id,
         title = title,
         colorHex = colorHex,
@@ -14,7 +14,7 @@ fun CategoryEntity.toCategory(): Category {
     )
 }
 
-fun Category.toCategoryEntity(): CategoryEntity {
+fun CategoryModel.toCategoryEntity(): CategoryEntity {
     return CategoryEntity(
         id = id ?: 0,
         title = title,

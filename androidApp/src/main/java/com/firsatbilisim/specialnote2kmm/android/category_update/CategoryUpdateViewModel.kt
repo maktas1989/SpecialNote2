@@ -3,8 +3,10 @@ package com.firsatbilisim.specialnote2kmm.android.category_update
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.firsatbilisim.specialnote2kmm.domain.category.Category
-import com.firsatbilisim.specialnote2kmm.domain.category.CategoryDataSource
+import com.firsatbilisim.specialnote2kmm.domain.model.CategoryModel
+import com.firsatbilisim.specialnote2kmm.domain.usecase.categories.DeleteCategoryUseCase
+import com.firsatbilisim.specialnote2kmm.domain.usecase.categories.GetCategoryByIdUseCase
+import com.firsatbilisim.specialnote2kmm.domain.usecase.categories.SaveCategoryUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,7 +24,9 @@ sealed class UiEvent {
 
 @HiltViewModel
 class CategoryUpdateViewModel @Inject constructor(
-    private val categoryDataSource: CategoryDataSource,
+    private val saveCategory: SaveCategoryUseCase,           // Güncelleme için
+    private val getCategoryById: GetCategoryByIdUseCase,     // Detay çekmek için
+    private val deleteCategory: DeleteCategoryUseCase,
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -33,21 +37,22 @@ class CategoryUpdateViewModel @Inject constructor(
     ))
     val state: StateFlow<CategoryUpdateState> = _state.asStateFlow()
 
-    // Tek seferlik UI olayları için SharedFlow (Toast mesajları, navigasyon vb.)
     private val _eventFlow = Channel<UiEvent>()
     val eventFlow = _eventFlow.receiveAsFlow()
 
     init {
-        // Kategori ID'si geçerliyse kategoriyi yükle
         if (existingCategoryId != -1L) {
             viewModelScope.launch {
                 _state.value = _state.value.copy(isLoading = true, errorMessage = null)
                 try {
-                    val category = categoryDataSource.getCategoriesById(existingCategoryId)
+                    val category = getCategoryById.invoke(existingCategoryId)
+
                     if (category != null) {
                         _state.value = _state.value.copy(
+                            categoryId = category.id, // State'e eklenmeli!
                             title = category.title,
                             categoryColor = category.colorHex,
+                            createdAt = category.createdAt, // State'e eklenmeli!
                             isLoading = false
                         )
                     } else {
@@ -66,7 +71,7 @@ class CategoryUpdateViewModel @Inject constructor(
                 }
             }
         } else {
-            viewModelScope.launch { // Coroutine scope içinde olmalı
+            viewModelScope.launch {
                 _state.value = _state.value.copy(
                     isLoading = false,
                     errorMessage = "Hata: Geçersiz kategori ID'si."
@@ -76,14 +81,12 @@ class CategoryUpdateViewModel @Inject constructor(
         }
     }
 
-    // Kategori başlığı değiştiğinde
     fun onCategoryTitleChange(text: String) {
         _state.value = _state.value.copy(title = text)
     }
 
-    // Rastgele kategori rengi atama fonksiyonu
     fun assignRandomCategoryColor() {
-        _state.value = _state.value.copy(categoryColor = Category.generateRandomColor())
+        _state.value = _state.value.copy(categoryColor = CategoryModel.generateRandomColor())
     }
 
     fun updateCategory() {
@@ -93,40 +96,23 @@ class CategoryUpdateViewModel @Inject constructor(
             val title = _state.value.title.trim()
             val colorHex = _state.value.categoryColor
 
-            if (title.isBlank()) {
-                _state.value = _state.value.copy(isLoading = false, errorMessage = "Kategori başlığı boş olamaz!")
-                _eventFlow.send(UiEvent.ShowToast("Kategori başlığı boş olamaz!"))
-                return@launch
-            }
-
-            if (existingCategoryId == -1L) {
-                _state.value = _state.value.copy(isLoading = false, errorMessage = "Güncelleme hatası: Geçersiz kategori ID'si.")
-                _eventFlow.send(UiEvent.ShowToast("Güncelleme hatası: Geçersiz kategori ID'si."))
-                return@launch
-            }
-
-            val currentCategoryInDb = categoryDataSource.getCategoriesById(existingCategoryId)
-            if (currentCategoryInDb == null) {
-                _state.value = _state.value.copy(isLoading = false, errorMessage = "Güncellenecek kategori veritabanında bulunamadı.")
-                _eventFlow.send(UiEvent.ShowToast("Güncellenecek kategori veritabanında bulunamadı."))
-                return@launch
-            }
-
-            val updatedCategory = currentCategoryInDb.copy(
+            val categoryToSave = CategoryModel(
                 id = existingCategoryId,
                 title = title,
                 colorHex = colorHex,
-                createdAt = currentCategoryInDb.createdAt // Oluşturulma zamanı değişmez
+                createdAt = _state.value.createdAt!! // State'te mevcut olmalı
             )
 
             try {
-                categoryDataSource.updateCategoryById(updatedCategory)
+                saveCategory.invoke(categoryToSave)
                 _eventFlow.send(UiEvent.ShowToast("Kategori başarıyla güncellendi!"))
-                _eventFlow.send(UiEvent.CategoryUpdated) // Kategori güncellendi olayını fırlat
+                _eventFlow.send(UiEvent.CategoryUpdated)
             } catch (e: Exception) {
-                _state.value = _state.value.copy(isLoading = false, errorMessage = "Kategori güncellenirken bir hata oluştu: ${e.localizedMessage}")
-                _eventFlow.send(UiEvent.ShowToast("Kategori güncellenirken bir hata oluştu: ${e.localizedMessage}"))
-                println("KMM Debug: Kategori güncellenirken hata: ${e.stackTraceToString()}")
+                _state.value = _state.value.copy(isLoading = false, errorMessage = "Kategori silinirken bir hata oluştu: ${e.localizedMessage}")
+
+                _eventFlow.send(UiEvent.ShowToast("Kategori silinirken bir hata oluştu: ${e.localizedMessage}"))
+
+                println("KMM Debug: Kategori silinirken hata: ${e.stackTraceToString()}")
             } finally {
                 _state.value = _state.value.copy(isLoading = false)
             }
@@ -138,20 +124,24 @@ class CategoryUpdateViewModel @Inject constructor(
             _state.value = _state.value.copy(isLoading = true, errorMessage = null)
             try {
                 if (existingCategoryId != -1L) {
-                    categoryDataSource.deleteCategoryById(existingCategoryId)
+                    // Use Case'i çağır!
+                    deleteCategory.invoke(existingCategoryId)
                     _eventFlow.send(UiEvent.ShowToast("Kategori başarıyla silindi."))
-                    _eventFlow.send(UiEvent.CategoryDeleted) // Kategori silindi olayını fırlat
+                    _eventFlow.send(UiEvent.CategoryDeleted)
                 } else {
-                    _state.value = _state.value.copy(isLoading = false, errorMessage = "Silinecek kategori bulunamadı.")
-                    _eventFlow.send(UiEvent.ShowToast("Silinecek kategori bulunamadı."))
+
                 }
             } catch (e: Exception) {
                 _state.value = _state.value.copy(isLoading = false, errorMessage = "Kategori silinirken bir hata oluştu: ${e.localizedMessage}")
+
                 _eventFlow.send(UiEvent.ShowToast("Kategori silinirken bir hata oluştu: ${e.localizedMessage}"))
+
                 println("KMM Debug: Kategori silinirken hata: ${e.stackTraceToString()}")
             } finally {
                 _state.value = _state.value.copy(isLoading = false)
             }
         }
     }
+
+
 }

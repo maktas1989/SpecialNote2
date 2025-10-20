@@ -3,13 +3,17 @@ package com.firsatbilisim.specialnote2kmm.android.note_list
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.firsatbilisim.specialnote2kmm.domain.category.CategoryDataSource
-import com.firsatbilisim.specialnote2kmm.domain.note.Note
-import com.firsatbilisim.specialnote2kmm.domain.note.NoteDataSource
+import com.firsatbilisim.specialnote2kmm.domain.model.NoteModel
+import com.firsatbilisim.specialnote2kmm.domain.usecase.categories.GetAllCategoriesFlowUseCase
+import com.firsatbilisim.specialnote2kmm.domain.usecase.notes.DeleteNoteUseCase
+import com.firsatbilisim.specialnote2kmm.domain.usecase.notes.GetAllNotesFlowUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -21,8 +25,9 @@ sealed class UiEvent {
 
 @HiltViewModel
 class NoteListViewModel @Inject constructor(
-    private val noteDataSource: NoteDataSource,
-    private val categoryDataSource: CategoryDataSource,
+    private val getAllNotesFlowUseCase: GetAllNotesFlowUseCase,
+    private val deleteNote: DeleteNoteUseCase,
+    private val getAllCategories: GetAllCategoriesFlowUseCase,
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
     private val _state = MutableStateFlow(NoteListState())
@@ -31,40 +36,42 @@ class NoteListViewModel @Inject constructor(
     private val _eventFlow = Channel<UiEvent>()
     val eventFlow = _eventFlow.receiveAsFlow()
 
-    private var allNotesCache: List<Note> = emptyList()
+    private var notesCache: List<NoteModel> = emptyList()
 
     init {
         savedStateHandle.get<Long>("categoryId")?.let { id ->
             _state.update { it.copy(selectedCategoryId = if (id == -1L) null else id) }
         }
-        loadNotesAndCategories()
-    }
-
-    fun loadNotesAndCategories() {
-        if (_state.value.isLoading) return
 
         _state.update { it.copy(isLoading = true, errorMessage = null) }
 
-        viewModelScope.launch {
-            try {
-                _state.update { it.copy(categories = categoryDataSource.getAllCategories()) }
-                allNotesCache = noteDataSource.getAllNotes()
-                filterNotes()
-            } catch (e: Exception) {
-                _state.update { it.copy(isLoading = false, errorMessage = "Veri yüklenirken hata oluştu: ${e.localizedMessage}") }
-                _eventFlow.send(UiEvent.ShowToast("Veri yüklenirken hata oluştu: ${e.localizedMessage}"))
-            } finally {
-                _state.update { it.copy(isLoading = false) }
+        getAllCategories.invoke()
+            .onEach { categories ->
+                _state.update { it.copy(categories = categories) }
             }
-        }
+            .catch { e ->
+                _eventFlow.send(UiEvent.ShowToast("Kategoriler yüklenirken hata oluştu: ${e.localizedMessage}"))
+            }
+            .launchIn(viewModelScope)
+
+        getAllNotesFlowUseCase.invoke()
+            .onEach { incomingNotes ->
+                notesCache = incomingNotes
+                filterNotes(incomingNotes)
+            }
+            .catch { e ->
+                _state.update { it.copy(isLoading = false, errorMessage = "Notlar yüklenirken hata oluştu: ${e.localizedMessage}") }
+                _eventFlow.send(UiEvent.ShowToast("Notlar yüklenirken hata oluştu: ${e.localizedMessage}"))
+            }
+            .launchIn(viewModelScope)
     }
 
-    private fun filterNotes() {
+    private fun filterNotes(allNotes: List<NoteModel>) {
         _state.update { currentState ->
             val notesToShow = if (currentState.selectedCategoryId == null) {
-                allNotesCache
+                allNotes
             } else {
-                allNotesCache.filter { it.categoryId == currentState.selectedCategoryId }
+                allNotes.filter { it.categoryId == currentState.selectedCategoryId }
             }
 
             val filteredBySearch = if (currentState.searchText.isBlank()) {
@@ -75,17 +82,22 @@ class NoteListViewModel @Inject constructor(
                             it.content.contains(currentState.searchText, ignoreCase = true)
                 }
             }
-            currentState.copy(notes = filteredBySearch)
+            currentState.copy(
+                notes = filteredBySearch,
+                isLoading = false
+            )
         }
     }
 
-    // Arama sorgusu değiştiğinde çağrılır
+    private fun filterNotes() {
+        filterNotes(notesCache)
+    }
+
     fun onSearchTextChange(query: String) {
         _state.update { it.copy(searchText = query) }
         filterNotes()
     }
 
-    // Arama çubuğunun aktiflik durumu değiştiğinde çağrılır
     fun onSearchActiveChange(isActive: Boolean) {
         _state.update { it.copy(isSearchActive = isActive) }
         if (!isActive) {
@@ -98,10 +110,8 @@ class NoteListViewModel @Inject constructor(
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, errorMessage = null) }
             try {
-                noteDataSource.deleteNoteById(noteId)
+                deleteNote.invoke(noteId)
                 _eventFlow.send(UiEvent.ShowToast("Not başarıyla silindi."))
-                _state.update { it.copy(isLoading = false) }
-                loadNotesAndCategories()
             } catch (e: Exception) {
                 _state.update {
                     it.copy(
@@ -110,6 +120,8 @@ class NoteListViewModel @Inject constructor(
                     )
                 }
                 _eventFlow.send(UiEvent.ShowToast("Not silinirken hata oluştu: ${e.localizedMessage}"))
+            } finally {
+                _state.update { it.copy(isLoading = false) }
             }
         }
     }
